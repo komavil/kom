@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Icon and version resources; @ICON@ / @MANIFEST@ / @VERSION@ / @VERSION_RC@ are filled in by build.rs.
+#include <winver.h>
+// application icon (docs/logo/kom.ico, 16 to 256 px): exe, title bars, notification popup, About
+1 ICON "@ICON@"
+// notification area icon (tools/icone_barre.py: 16 / 20 / 24 / 32 px drawn at the pixel, 48, 256), chosen by the
+// colour of the taskbar (src/trayicon.rs): 2 = light taskbar, 3 = dark taskbar
+2 ICON "@ICON_TRAY_LIGHT@"
+3 ICON "@ICON_TRAY_DARK@"
+// application manifest (src/kom.manifest): per-monitor DPI awareness V2
+1 24 "@MANIFEST@"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @VERSION_RC@
+PRODUCTVERSION @VERSION_RC@
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Gregory Roche and Claude Code"
+      VALUE "FileDescription", "kom - plugged COM port (notification + clipboard)"
+      VALUE "FileVersion", "@VERSION@"
+      VALUE "ProductName", "kom"
+      VALUE "ProductVersion", "@VERSION@"
+      VALUE "OriginalFilename", "kom.exe"
+      VALUE "LegalCopyright", "Gregory Roche and Claude Code"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

@@ -1,0 +1,14 @@
+Contraste du disque (couleur la moins contrastée du dégradé) sur la barre des tâches ; minimum 3:1
+(WCAG 2.x 1.4.11, élément graphique). Coupe et broches transparentes : elles prennent la couleur de la
+barre et contrastent avec le disque du même rapport.
+
+clair   sur #f3f3f3 : disque 6.29:1, face 4.08:1
+clair   sur #eeeeee : disque 6.01:1, face 3.90:1
+sombre  sur #202020 : disque 3.39:1, face 5.16:1
+sombre  sur #1c1c1c : disque 3.55:1, face 5.40:1
+sombre  sur #101010 : disque 3.96:1, face 6.03:1
+normal  sur #f3f3f3 : disque 3.66:1, face 3.03:1   (icône de l'exe, pas de la barre : pour information)
+normal  sur #eeeeee : disque 3.50:1, face 2.90:1   (icône de l'exe, pas de la barre : pour information)
+normal  sur #202020 : disque 2.97:1, face 3.54:1   (icône de l'exe, pas de la barre : pour information)
+normal  sur #1c1c1c : disque 3.11:1, face 3.70:1   (icône de l'exe, pas de la barre : pour information)
+normal  sur #101010 : disque 3.47:1, face 4.13:1   (icône de l'exe, pas de la barre : pour information)
