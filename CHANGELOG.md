@@ -26,4 +26,4 @@ First public alpha version. Expect rough edges, and keep a copy of your settings
 - French and English, following Windows. Single executable, no installation, no administrator rights.
 
 Known limits: the executable is not code-signed yet (SmartScreen or an attack surface reduction rule may block it, see
-*Troubleshooting* in the README).
+*Windows blocks kom.exe* in the README).
