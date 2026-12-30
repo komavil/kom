@@ -2,6 +2,13 @@
 
 All notable changes to kom. Versions follow [SemVer](https://semver.org/).
 
+## 0.0.2-alpha — 2026-12-29
+
+### Fixed
+- **Application backup**: `.kbak` files made by earlier versions of kom, whose version numbers were higher, were refused
+  as "newer than the installed version". They can be restored again. Backups now carry a `generation` field, so that
+  version numbers are only compared within the same numbering.
+
 ## 0.0.1-alpha — 2026-12-29
 
 First public alpha version. Expect rough edges, and keep a copy of your settings.

@@ -37,9 +37,16 @@ pub struct Kdf { pub name: String, pub log_n: u8, pub r: u32, pub p: u32, pub sa
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Cipher { pub name: String, pub nonce: String }
 
+/// Generation of the version numbers, written in the header. Numbering restarted at 0.0.1-alpha: a file without this
+/// field (generation 0) comes from an earlier version and is restored whatever its number.
+pub const GENERATION: u32 = 1;
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Header {
     pub format: u32,
+    /// numbering generation ([`GENERATION`]); missing = 0
+    #[serde(default)]
+    pub generation: u32,
     pub app: String,
     pub version: String,
     pub created: String,
@@ -231,7 +238,7 @@ pub fn write(app: &str, version: &str, created: &str, host: &str, mtime: u64, fi
     let tar = tar_build(&all, mtime)?;
     let zst = ruzstd::encoding::compress_to_vec(&tar[..], ruzstd::encoding::CompressionLevel::Fastest);
     let header = Header {
-        format: 1, app: app.into(), version: version.into(), created: created.into(), host: host.into(),
+        format: 1, generation: GENERATION, app: app.into(), version: version.into(), created: created.into(), host: host.into(),
         sha256: sha256_hex(&zst),
         kdf: Kdf { name: "scrypt".into(), log_n: LOG_N, r: R, p: P, salt: B64.encode(salt) },
         cipher: Cipher { name: "AES-256-GCM".into(), nonce: B64.encode(nonce) },
@@ -263,7 +270,8 @@ pub fn read_header<'a>(b: &'a [u8], app: &str, installed: &str) -> Result<(Heade
     if h.app != app { return Err(Error::WrongApp(h.app.clone())); }
     parse_version(&h.version).ok_or_else(|| Error::BadHeader(format!("version {}", h.version)))?;
     parse_version(installed).ok_or_else(|| Error::BadHeader(format!("installed version {installed}")))?;
-    if crate::update::newer(&h.version, installed) { return Err(Error::TooNew(h.version.clone())); }
+    if h.generation > GENERATION { return Err(Error::BadHeader(format!("generation {}", h.generation))); }
+    if h.generation == GENERATION && crate::update::newer(&h.version, installed) { return Err(Error::TooNew(h.version.clone())); }
     Ok((h, line, MAGIC.len() + n + 1))
 }
 
@@ -359,7 +367,7 @@ mod tests {
         // header = one JSON line with the fields of the format, in order
         let line = &f[MAGIC.len()..MAGIC.len() + f[MAGIC.len()..].iter().position(|&c| c == b'\n').unwrap()];
         let s = std::str::from_utf8(line).unwrap();
-        assert!(s.starts_with(r#"{"format":1,"app":"kom","version":"1.7.0","created":"2026-12-26T10:00:00+01:00","host":"poste01","sha256":""#), "{s}");
+        assert!(s.starts_with(r#"{"format":1,"generation":1,"app":"kom","version":"1.7.0","created":"2026-12-26T10:00:00+01:00","host":"poste01","sha256":""#), "{s}");
         assert!(s.contains(r#""kdf":{"name":"scrypt","log_n":15,"r":8,"p":1,"salt":""#) && s.contains(r#""cipher":{"name":"AES-256-GCM","nonce":""#));
     }
 
@@ -455,5 +463,31 @@ mod tests {
         for v in ["0.0.1-alpha", "0.0.2-alpha", "0.0.1"] { assert!(read(&f, "kom", v, "phrase").is_ok(), "{v}"); }
         let g = write("kom", "0.0.2-alpha", "2026-12-26T10:00:00+01:00", "poste01", 0, &[("data/settings.json", b"{}")], "phrase", [7; 16], [9; 12]).unwrap();
         assert_eq!(read(&g, "kom", "0.0.1-alpha", "phrase").unwrap_err(), Error::TooNew("0.0.2-alpha".into()));
+    }
+
+    /// Same file, header line changed (the header is authenticated: only the checks made before decryption can pass).
+    fn with_header(f: &[u8], a: &str, b: &str) -> Vec<u8> {
+        let n = MAGIC.len() + f[MAGIC.len()..].iter().position(|&c| c == b'\n').unwrap();
+        let line = std::str::from_utf8(&f[..n]).unwrap();
+        assert!(line.contains(a));
+        [line.replacen(a, b, 1).as_bytes(), &f[n..]].concat()
+    }
+
+    /// `kom-1.7.3.kbak` was written by kom 1.7.3 itself: numbers restarted at 0.0.1-alpha, it must still be restored.
+    #[test]
+    fn backup_of_the_previous_numbering() {
+        let old = include_bytes!("testdata/kom-1.7.3.kbak");
+        let (h, items) = read(old, "kom", env!("CARGO_PKG_VERSION"), "phrase d'essai").unwrap();
+        assert_eq!((h.generation, h.version.as_str()), (0, "1.7.3"));
+        assert_eq!(items, [("data/settings.json".to_string(), br#"{"speed":115200,"autostart":true}"#.to_vec())]);
+        assert_eq!(read(old, "kom", "0.0.2-alpha", "autre").unwrap_err(), Error::PassOrAltered);
+        // removing or changing the generation does not get around the check: the header is authenticated
+        let new = write("kom", "0.0.9", "2026-12-29T10:00:00+01:00", "poste01", 0, &[("data/settings.json", b"{}")], "p", [7; 16], [9; 12]).unwrap();
+        assert_eq!(read(&new, "kom", "0.0.2-alpha", "p").unwrap_err(), Error::TooNew("0.0.9".into()));
+        assert_eq!(read(&with_header(&new, "\"generation\":1,", ""), "kom", "0.0.2-alpha", "p").unwrap_err(), Error::PassOrAltered);
+        for g in ["2", "-1", "true", "1.5"] {
+            let f = with_header(&new, "\"generation\":1", &format!("\"generation\":{g}"));
+            assert!(matches!(read(&f, "kom", "0.0.9", "p").unwrap_err(), Error::BadHeader(_)), "{g}");
+        }
     }
 }

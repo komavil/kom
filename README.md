@@ -6,7 +6,7 @@
   </picture>
 </h1>
 
-**COM port notification for Windows.** Version 0.0.1-alpha (first public alpha: expect rough edges).
+**COM port notification for Windows.** Version 0.0.2-alpha (early alpha: expect rough edges).
 
 When you plug in a serial or USB-serial cable, kom tells you which COM port to enter in PuTTY
 (*Connection type: Serial > Serial line*) and copies it to the clipboard.
@@ -160,20 +160,6 @@ Full page with the deployment diagrams: [docs/ports.en.md](docs/ports.en.md)
 
 ![Windows computer with Internet access](docs/images/ports-poste-en.svg)
 
-## How it works
-
-- **No polling.** kom sleeps until Windows notifies it of a device change: a hidden top-level
-  window receives the `WM_DEVICECHANGE` broadcasts (`DBT_DEVTYP_PORT`), plus
-  `RegisterDeviceNotification` on all device interface classes. Idle CPU usage is zero.
-- On each event (after 500 ms, so the driver can start), kom reads the *Ports* class once
-  (SetupAPI, `PortName` value of the device key, started devices only — `DN_STARTED`) and compares
-  it with the previous list; a notification is shown only if a port appeared or disappeared.
-- The notification is a top-most borderless window (`WS_EX_NOACTIVATE`, Windows 11 rounded corners via DWM)
-  owned by the main thread; "Open PuTTY" runs in a separate thread, so following events are still handled.
-- **Sharp at every display scale.** kom is per-monitor DPI aware (manifest `PerMonitorV2`): the notification, the
-  Updates window and the passphrase window are laid out for the scale of their monitor (100 %, 125 %, 150 %, 200 %…)
-  and again when they move to a monitor with another scale or when the scale changes (`WM_DPICHANGED`).
-
 ## Updates
 
 - Source: the GitHub releases of **https://github.com/komavil/kom** (tag `vX.Y.Z`,
@@ -207,45 +193,9 @@ Full page with the deployment diagrams: [docs/ports.en.md](docs/ports.en.md)
 - Other repository (`owner/repo`): environment variable `KOM_UPDATE_REPO`, otherwise the
   `UpdateRepo` value (REG_SZ) under `HKCU\Software\kom`, otherwise the one set at build time.
 
-## Build
+## Build from source
 
-kom is written in **Rust** (Win32 API through [`windows-sys`](https://crates.io/crates/windows-sys), no other
-runtime dependency). From Linux, with [`cargo-xwin`](https://github.com/rust-cross/cargo-xwin) and `llvm-rc`
-(version resource):
-
-```sh
-cargo install cargo-xwin
-./build.sh                                  # update repository: komavil/kom
-KOM_UPDATE_REPO=me/kom ./build.sh         # other repository; KOM_UPDATE_REPO= disables updates
-RC=/usr/lib/llvm-19/bin/llvm-rc ./build.sh  # if llvm-rc is not in the PATH
-```
-
-Releases are built by GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)) on a `vX.Y.Z`
-tag: Windows runner, `cargo build --release --locked`, then GitHub release with `kom.exe`,
-`kom-win64.zip` and `SHA256SUMS` (checked by the built-in update; notes = message of the annotated tag).
-
-The version is read from `VERSION` (copied into `Cargo.toml`; icons `docs/logo/kom.ico`, `kom-barre-clair.ico`,
-`kom-barre-sombre.ico` and version resource from `src/kom.rc.in` by `build.rs`); produces `dist/kom.exe`, `dist/kom-win64.zip` and `dist/SHA256SUMS`, to attach to the GitHub release `vX.Y.Z`.
-On Windows: `cargo build --release` (MSVC toolchain).
-
-Tests of the backup format and of the settings (platform independent, any OS): `cargo test --lib` (round trip,
-wrong passphrase, altered content, forged header, weakened key derivation, newer version and other application
-refused, retention, schedule, interoperability with the Python reference implementation of the format: set
-`KBAK_REF=/path/to/appbackup.py`) and of the update logic (`src/update.rs`: SemVer comparison with pre-releases,
-reading of the GitHub reply, SHA256SUMS check, consent, release notes, French / English texts). Independent check of a file: `KBAK_PASSPHRASE=... python3 tools/kbak_check.py file.kbak`.
-
-Icons: `python3 tools/icone_barre.py` (Python 3, no module) regenerates the three ICO files from the drawings of
-each size (16, 20, 24, 32 px aligned on the pixel grid; 48 to 256 px = the logo) and checks their contrast on light
-and dark taskbars (`docs/logo/kom-contrastes.txt`); `--planche DIR` adds an enlarged control sheet. The tray icon
-is loaded at the small icon size of the system scale (`GetSystemMetricsForDpi(SM_CXSMICON)`) in the variant of
-the taskbar colour (`SystemUsesLightTheme`), see `src/trayicon.rs`.
-
-Ports page: the flows are described once in `tools/docs/ports_data.py`; `python3 tools/docs/schema-ports.py`
-regenerates `docs/ports.md`, `docs/ports.en.md`, `docs/ports.html` and the diagrams `docs/images/ports-*.svg`;
-`python3 -m pytest tools/docs` checks them (links attached to their boxes, texts inside their boxes, fonts >= 12 px,
-3-column table, no firewall commands; the text measurement needs Playwright + Chromium, otherwise that test is
-skipped). The generator, `ports-view.js` and the common test are the shared *Ports* component used by all our
-applications (same diagrams in the style of a network topology view, same table everywhere).
+See [docs/building.md](docs/building.md).
 
 ## Code signing policy
 
