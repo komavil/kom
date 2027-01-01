@@ -1555,6 +1555,10 @@ fn open_update_window(check: bool) {
 /// French Windows display language? (About and Network ports boxes in French, otherwise English)
 fn lang_fr() -> bool { (unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() } & 0x3ff) == 0x0c }
 
+/// Product page of the public site
+const SITE_FR: &str = "https://komavil.eu/fr/kom/";
+const SITE_EN: &str = "https://komavil.eu/en/kom/";
+
 fn about_text(fr: bool, repo: &str) -> String {
     let src = if repo.is_empty() { String::new() } else { format!("https://github.com/{repo}") };
     if fr {
@@ -1563,6 +1567,7 @@ fn about_text(fr: bool, repo: &str) -> String {
                  et le copie dans le presse-papiers (PuTTY > Serial line).\n\n\
                  Auteurs : {AUTHORS_FR}\n\
                  Licence : {LICENSE} — {LICENSE_URL}\n\
+                 Site web : {SITE_FR}\n\
                  {}\n\
                  « L'intelligence artificielle est formidable, ne lui faites pas confiance. »\n\
                  kom a été écrit avec l'aide d'une IA : malgré tous ses talents, elle se trompe parfois,\n\
@@ -1575,6 +1580,7 @@ fn about_text(fr: bool, repo: &str) -> String {
                  and copies it to the clipboard (PuTTY > Serial line).\n\n\
                  Authors: {AUTHORS}\n\
                  License: {LICENSE} — {LICENSE_URL}\n\
+                 Website: {SITE_EN}\n\
                  {}\n\
                  \u{201C}Artificial intelligence is amazing — don't trust it.\u{201D}\n\
                  kom was written with the help of an AI: for all its talents, it sometimes gets things wrong,\n\

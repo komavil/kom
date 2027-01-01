@@ -3,6 +3,7 @@
 ## 0.0.2-alpha — 2026-12-29
 
 - **Fixed**: backups made by earlier versions can be restored again.
+- **About**: link to the website.
 
 ## 0.0.1-alpha — 2026-12-29
 
