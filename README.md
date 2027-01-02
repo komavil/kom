@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+**by [Komavil](https://komavil.eu)** · [GitHub](https://github.com/komavil) · [YouTube](https://www.youtube.com/@komavil)
+
 **Plug in a serial cable, kom tells you which COM port to use** and copies it to the clipboard. For Windows. Alpha
 version.
 
